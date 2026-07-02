@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Casa Manager — Short-Stay Rental Admin</title>
+<meta name="description" content="Casa Manager dashboard demo — bookings, properties, calendar and reviews for boutique hosts on Airbnb & Booking.com." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --bg: #14100d;
+    --bg-panel: #1c1814;
+    --bg-elev: #241f1a;
+    --border: rgba(255,255,255,0.06);
+    --border-strong: rgba(255,255,255,0.10);
+    --text: #f0ebe4;
+    --text-dim: #a39889;
+    --text-mute: #6b6154;
+    --accent: #e89b73;
+    --accent-dim: #c07a53;
+    --accent-soft: #f3b491;
+    --sand: #d9b382;
+    --sage: #86a789;
+    --clay: #c56a4d;
+    --sky: #6ba3c4;
+    --plum: #a17ba0;
+    --amber: #e0a94e;
+    --red: #d96058;
+  }
+  * { -webkit-font-smoothing: antialiased; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    overflow: hidden;
+  }
+  .bg-app { background: var(--bg); }
+  .bg-panel { background: var(--bg-panel); }
+  .bg-elev { background: var(--bg-elev); }
+  .text-dim { color: var(--text-dim); }
+  .text-mute { color: var(--text-mute); }
+  .border-soft { border-color: var(--border); }
+  .border-strong { border-color: var(--border-strong); }
+  .accent-bg { background: var(--accent); }
+  .accent-text { color: var(--accent); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.15); }
+
+  /* sidebar */
+  .side-btn {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px;
+    color: var(--text-dim);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    font-weight: 500;
+  }
+  .side-btn:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+  .side-btn.active {
+    background: rgba(232,155,115,0.10);
+    color: var(--accent-soft);
+  }
+  .side-btn.active .icon { color: var(--accent); }
+  .side-btn .icon { width: 18px; height: 18px; flex-shrink: 0; }
+  .side-btn .badge {
+    margin-left: auto;
+    background: rgba(255,255,255,0.08);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+  .side-btn.active .badge { background: var(--accent); color: #2a1608; }
+
+  /* status badges */
+  .msg-tag {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /* kpi cards */
+  .kpi {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .kpi-num {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-top: 8px;
+  }
+  .kpi-delta {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .delta-up { background: rgba(134,167,137,0.15); color: #a8c9ab; }
+  .delta-down { background: rgba(217,96,88,0.15); color: #ea8a83; }
+
+  /* table */
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left;
+    padding: 12px 16px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-mute);
+    font-weight: 600;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #2a1608;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border: none;
+  }
+  .btn-primary:hover { background: var(--accent-soft); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-dim);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-weight: 500;
+    font-size: 13px;
+    display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer;
+    border: 1px solid var(--border-strong);
+    transition: all 0.15s;
+  }
+  .btn-ghost:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+
+  /* chart bars */
+  .bar {
+    border-radius: 4px 4px 0 0;
+    transition: opacity 0.2s;
+  }
+  .bar:hover { opacity: 0.85; }
+
+  /* view toggle */
+  .view { display: none !important; }
+  .view.active { display: flex !important; }
+
+  input, textarea, select {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  /* demo bar */
+  .demo-bar {
+    background: linear-gradient(90deg, #0f0b08, #1e1712);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 20px;
+    display: flex; align-items: center; gap: 12px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .demo-bar a { color: var(--accent); font-weight: 500; }
+
+  /* property cover placeholders */
+  .cover {
+    aspect-ratio: 16 / 10;
+    border-radius: 10px 10px 0 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, transparent 50%, rgba(0,0,0,0.35));
+  }
+  .cover-1 { background: linear-gradient(135deg,#c56a4d,#e89b73 55%,#f3b491); }
+  .cover-2 { background: linear-gradient(135deg,#3a5a6b,#6ba3c4 60%,#a3c8dd); }
+  .cover-3 { background: linear-gradient(135deg,#5a6b46,#86a789 55%,#b4c9a8); }
+  .cover-4 { background: linear-gradient(135deg,#7a5a8a,#a17ba0 55%,#c9a4c8); }
+
+  /* booking status dot */
+  .stat-dot { display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:6px; vertical-align: 1px; }
+
+  /* calendar cells */
+  .cal-cell {
+    border: 1px solid var(--border);
+    background: var(--bg-panel);
+    min-height: 76px;
+    padding: 6px 8px;
+    font-size: 11px;
+    position: relative;
+  }
+  .cal-cell.today { background: rgba(232,155,115,0.06); border-color: rgba(232,155,115,0.25); }
+  .cal-cell.other { opacity: 0.35; }
+  .cal-cell .daynum { font-weight: 600; color: var(--text-dim); }
+  .cal-cell.today .daynum { color: var(--accent-soft); }
+  .booking-chip {
+    display: block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    line-height: 1.4;
+    color: #fff;
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* stars */
+  .stars svg { width: 12px; height: 12px; }
+</style>
+</head>
+<body class="h-full">
+
+<!-- Demo notice bar -->
+<div class="demo-bar">
+  <span class="w-2 h-2 rounded-full accent-bg animate-pulse"></span>
+  <span>Interactive portfolio demo — click sidebar items to switch views</span>
+  <span class="text-mute">·</span>
+  <a href="https://github.com/Perhan011" target="_blank" rel="noopener">github.com/Perhan011</a>
+  <span class="text-mute">·</span>
+  <span class="text-mute">Hand-coded HTML + Tailwind + vanilla JS · no framework</span>
+</div>
+
+<!-- App shell -->
+<div class="flex h-[calc(100vh-34px)]">
+
+  <!-- SIDEBAR -->
+  <aside class="w-60 bg-panel border-r border-soft flex flex-col">
+    <!-- brand -->
+    <div class="px-4 py-5 border-b border-soft">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:linear-gradient(135deg,#e89b73,#c56a4d)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a1608" stroke-width="2.5"><path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+        </div>
+        <div>
+          <div class="font-semibold text-[15px]">Casa Manager</div>
+          <div class="text-[11px] text-mute -mt-0.5">Short-stay ops</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- portfolio switch -->
+    <button class="mx-3 mt-3 mb-2 flex items-center gap-2 p-2 rounded-lg hover:bg-white/5 transition">
+      <div class="w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold" style="background:linear-gradient(135deg,#e89b73,#c56a4d);color:#2a1608">CB</div>
+      <div class="text-left flex-1">
+        <div class="text-[13px] font-medium">Costa Brava Stays</div>
+        <div class="text-[11px] text-mute">Pro plan · 6 properties</div>
+      </div>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-mute"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+
+    <!-- nav -->
+    <nav class="flex-1 px-3 pt-2 overflow-y-auto">
+      <div class="text-[10px] uppercase tracking-wider text-mute px-3 pt-2 pb-1">Operations</div>
+      <div class="space-y-0.5">
+        <div class="side-btn active" data-view="overview">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+          <span>Overview</span>
+        </div>
+        <div class="side-btn" data-view="bookings">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Bookings</span>
+          <span class="badge">15</span>
+        </div>
+        <div class="side-btn" data-view="properties">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/></svg>
+          <span>Properties</span>
+          <span class="badge">4</span>
+        </div>
+        <div class="side-btn" data-view="calendar">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Calendar</span>
+        </div>
+        <div class="side-btn" data-view="guests">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Guests</span>
+          <span class="badge">324</span>
+        </div>
+        <div class="side-btn" data-view="reviews">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>Reviews</span>
+        </div>
+      </div>
+
+      <div class="text-[10px] uppercase tracking-wider text-mute px-3 pt-6 pb-1">Account</div>
+      <div class="space-y-0.5">
+        <div class="side-btn" data-view="settings">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </div>
+      </div>
+    </nav>
+
+    <!-- user footer -->
+    <div class="p-3 border-t border-soft flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold" style="background:linear-gradient(135deg,#e89b73,#c56a4d);color:#2a1608">PM</div>
+      <div class="flex-1 min-w-0">
+        <div class="text-[13px] font-medium truncate">Petar Mikić</div>
+        <div class="text-[11px] text-mute truncate">Owner · admin</div>
+      </div>
+      <button class="text-mute hover:text-white p-1">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN VIEWS -->
+  <main class="flex-1 flex overflow-hidden">
+
+    <!-- ==================== OVERVIEW VIEW ==================== -->
+    <section class="view active flex-1 flex-col overflow-y-auto" data-view="overview">
+      <div class="px-6 py-4 border-b border-soft flex items-center justify-between bg-panel">
+        <div>
+          <div class="text-[18px] font-semibold">Good morning, Petar</div>
+          <div class="text-[12px] text-mute mt-0.5">July 2026 · 4 properties · 3 check-ins today</div>
+        </div>
+        <div class="flex gap-2">
+          <button class="btn-ghost">This month</button>
+          <button class="btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            New booking
+          </button>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- KPIs -->
+        <div class="grid grid-cols-4 gap-4">
+          <div class="kpi">
+            <div class="flex items-center justify-between text-[11.5px] uppercase tracking-wider text-mute">
+              <span>Occupancy rate</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/></svg>
+            </div>
+            <div class="kpi-num">84.2%</div>
+            <div class="mt-2 flex items-center gap-2">
+              <span class="kpi-delta delta-up">↑ 6.4%</span>
+              <span class="text-[11.5px] text-mute">vs June</span>
+            </div>
+          </div>
+          <div class="kpi">
+            <div class="flex items-center justify-between text-[11.5px] uppercase tracking-wider text-mute">
+              <span>Revenue MTD</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+            <div class="kpi-num">€ 24,780</div>
+            <div class="mt-2 flex items-center gap-2">
+              <span class="kpi-delta delta-up">↑ 12.1%</span>
+              <span class="text-[11.5px] text-mute">vs June</span>
+            </div>
+          </div>
+          <div class="kpi">
+            <div class="flex items-center justify-between text-[11.5px] uppercase tracking-wider text-mute">
+              <span>Avg daily rate</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+            </div>
+            <div class="kpi-num">€ 187</div>
+            <div class="mt-2 flex items-center gap-2">
+              <span class="kpi-delta delta-up">↑ € 12</span>
+              <span class="text-[11.5px] text-mute">vs June</span>
+            </div>
+          </div>
+          <div class="kpi">
+            <div class="flex items-center justify-between text-[11.5px] uppercase tracking-wider text-mute">
+              <span>Upcoming check-ins</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div class="kpi-num">7</div>
+            <div class="mt-2 flex items-center gap-2">
+              <span class="kpi-delta delta-down">↓ 2</span>
+              <span class="text-[11.5px] text-mute">next 7 days</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Revenue chart + today's schedule -->
+        <div class="grid grid-cols-3 gap-4">
+          <div class="kpi col-span-2">
+            <div class="flex items-baseline justify-between mb-4">
+              <div>
+                <div class="text-[15px] font-semibold">Revenue — last 30 days</div>
+                <div class="text-[11.5px] text-mute">Nightly + cleaning fees, across all properties</div>
+              </div>
+              <div class="flex gap-3 text-[11.5px]">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:#e89b73"></span>Nightly</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:#86a789"></span>Fees</span>
+              </div>
+            </div>
+            <div class="h-52 flex items-end gap-1.5" id="chart"></div>
+            <div class="flex justify-between text-[10.5px] text-mute mt-3 px-0.5" id="chartLabels"></div>
+          </div>
+
+          <div class="kpi">
+            <div class="text-[15px] font-semibold mb-1">Today · Jul 2</div>
+            <div class="text-[11.5px] text-mute mb-4">3 check-ins · 2 check-outs</div>
+            <div class="space-y-3">
+              <div class="flex items-center gap-3 p-2.5 bg-elev rounded-lg border border-soft">
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold" style="background:linear-gradient(135deg,#e89b73,#c56a4d);color:#2a1608">MR</div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[13px] font-medium truncate">Maria Rodrigues</div>
+                  <div class="text-[11px] text-mute truncate">Casa Marina · 3 nights</div>
+                </div>
+                <span class="msg-tag" style="background:rgba(134,167,137,0.15);color:#a8c9ab">Check-in</span>
+              </div>
+              <div class="flex items-center gap-3 p-2.5 bg-elev rounded-lg border border-soft">
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold" style="background:linear-gradient(135deg,#6ba3c4,#3a5a6b);color:#fff">JT</div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[13px] font-medium truncate">Jonas Thorsen</div>
+                  <div class="text-[11px] text-mute truncate">Loft del Puerto · 5 nights</div>
+                </div>
+                <span class="msg-tag" style="background:rgba(134,167,137,0.15);color:#a8c9ab">Check-in</span>
+              </div>
+              <div class="flex items-center gap-3 p-2.5 bg-elev rounded-lg border border-soft">
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold" style="background:linear-gradient(135deg,#a17ba0,#7a5a8a);color:#fff">EN</div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[13px] font-medium truncate">Elena Novak</div>
+                  <div class="text-[11px] text-mute truncate">Villa Olivo · 7 nights</div>
+                </div>
+                <span class="msg-tag" style="background:rgba(134,167,137,0.15);color:#a8c9ab">Check-in</span>
+              </div>
+              <div class="flex items-center gap-3 p-2.5 bg-elev rounded-lg border border-soft opacity-70">
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold" style="background:linear-gradient(135deg,#86a789,#5a6b46);color:#fff">DK</div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[13px] font-medium truncate">Daniel Kwon</div>
+                  <div class="text-[11px] text-mute truncate">Casa Marina · 4 nights</div>
+                </div>
+                <span class="msg-tag" style="background:rgba(224,169,78,0.15);color:#eec471">Check-out</span>
+              </div>
+              <div class="flex items-center gap-3 p-2.5 bg-elev rounded-lg border border-soft opacity-70">
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold" style="background:linear-gradient(135deg,#d9b382,#c56a4d);color:#2a1608">LB</div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[13px] font-medium truncate">Luca Bianchi</div>
+                  <div class="text-[11px] text-mute truncate">Villa Olivo · 3 nights</div>
+                </div>
+                <span class="msg-tag" style="background:rgba(224,169,78,0.15);color:#eec471">Check-out</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Booking calendar mini + channel split -->
+        <div class="grid grid-cols-3 gap-4">
+          <div class="kpi col-span-2">
+            <div class="flex items-baseline justify-between mb-4">
+              <div>
+                <div class="text-[15px] font-semibold">Occupancy heatmap · next 14 days</div>
+                <div class="text-[11.5px] text-mute">Green = booked · empty = open</div>
+              </div>
+              <a class="text-[12px] accent-text hover:underline cursor-pointer" onclick="document.querySelector('.side-btn[data-view=calendar]').click()">Open calendar →</a>
+            </div>
+            <div class="space-y-2" id="heatmapRows"></div>
+          </div>
+
+          <div class="kpi">
+            <div class="text-[15px] font-semibold mb-4">Bookings by channel</div>
+            <div class="space-y-3.5">
+              <div>
+                <div class="flex justify-between text-[12.5px] mb-1.5">
+                  <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm" style="background:#e89b73"></span>Airbnb</span>
+                  <span class="text-mute">58%</span>
+                </div>
+                <div class="h-2 rounded-full bg-elev overflow-hidden">
+                  <div class="h-full" style="width:58%;background:linear-gradient(90deg,#e89b73,#f3b491)"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[12.5px] mb-1.5">
+                  <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm" style="background:#6ba3c4"></span>Booking.com</span>
+                  <span class="text-mute">27%</span>
+                </div>
+                <div class="h-2 rounded-full bg-elev overflow-hidden">
+                  <div class="h-full" style="width:27%;background:linear-gradient(90deg,#6ba3c4,#a3c8dd)"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[12.5px] mb-1.5">
+                  <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm" style="background:#86a789"></span>Direct</span>
+                  <span class="text-mute">11%</span>
+                </div>
+                <div class="h-2 rounded-full bg-elev overflow-hidden">
+                  <div class="h-full" style="width:11%;background:linear-gradient(90deg,#86a789,#b4c9a8)"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[12.5px] mb-1.5">
+                  <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm" style="background:#a17ba0"></span>Vrbo</span>
+                  <span class="text-mute">4%</span>
+                </div>
+                <div class="h-2 rounded-full bg-elev overflow-hidden">
+                  <div class="h-full" style="width:4%;background:linear-gradient(90deg,#a17ba0,#c9a4c8)"></div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-5 pt-4 border-t border-soft text-[12px] text-dim">
+              <div class="flex justify-between mb-1"><span class="text-mute">Total this month</span><span class="font-medium">42 bookings</span></div>
+              <div class="flex justify-between"><span class="text-mute">Avg length of stay</span><span class="font-medium">4.3 nights</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BOOKINGS VIEW ==================== -->
+    <section class="view flex-1 flex-col overflow-hidden" data-view="bookings">
+      <div class="px-6 py-4 border-b border-soft flex items-center justify-between bg-panel">
+        <div>
+          <div class="text-[18px] font-semibold">Bookings</div>
+          <div class="text-[12px] text-mute mt-0.5">15 upcoming · 4 pending payment · 2 checked-in now</div>
+        </div>
+        <div class="flex gap-2">
+          <button class="btn-ghost">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export CSV
+          </button>
+          <button class="btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            New booking
+          </button>
+        </div>
+      </div>
+
+      <!-- filters -->
+      <div class="px-6 py-3 flex items-center gap-2 border-b border-soft">
+        <div class="relative flex-1 max-w-md">
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-mute" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input class="w-full !pl-9" placeholder="Search guest, confirmation code, phone…" />
+        </div>
+        <button class="btn-ghost">All properties</button>
+        <button class="btn-ghost">All channels</button>
+        <button class="btn-ghost">Any status</button>
+      </div>
+
+      <!-- table -->
+      <div class="flex-1 overflow-y-auto">
+        <table>
+          <thead>
+            <tr>
+              <th class="w-8"><input type="checkbox" /></th>
+              <th>Guest</th>
+              <th>Property</th>
+              <th>Check-in</th>
+              <th>Check-out</th>
+              <th>Source</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="bookingsBody"></tbody>
+        </table>
+      </div>
+
+      <div class="px-6 py-3 border-t border-soft flex items-center justify-between text-[12px] text-dim">
+        <div>Showing 1–15 of 42</div>
+        <div class="flex gap-2">
+          <button class="btn-ghost !py-1.5">Prev</button>
+          <button class="btn-ghost !py-1.5">Next</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PROPERTIES VIEW ==================== -->
+    <section class="view flex-1 flex-col overflow-y-auto" data-view="properties">
+      <div class="px-6 py-4 border-b border-soft flex items-center justify-between bg-panel">
+        <div>
+          <div class="text-[18px] font-semibold">Properties</div>
+          <div class="text-[12px] text-mute mt-0.5">4 active listings · synced to Airbnb & Booking.com</div>
+        </div>
+        <div class="flex gap-2">
+          <button class="btn-ghost">Grid</button>
+          <button class="btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add property
+          </button>
+        </div>
+      </div>
+
+      <div class="p-6 grid grid-cols-2 gap-5">
+        <!-- Property 1 -->
+        <div class="bg-panel border border-soft rounded-xl overflow-hidden">
+          <div class="cover cover-1">
+            <div class="absolute top-3 left-3 flex gap-1.5 z-10">
+              <span class="msg-tag" style="background:rgba(0,0,0,0.45);color:#fff;backdrop-filter:blur(4px)">Beachfront</span>
+              <span class="msg-tag" style="background:rgba(134,167,137,0.85);color:#0f2418">Active</span>
+            </div>
+            <div class="absolute bottom-3 left-3 z-10">
+              <div class="text-[18px] font-semibold text-white leading-tight">Casa Marina</div>
+              <div class="text-[11.5px] text-white/80">Cadaqués, Costa Brava</div>
+            </div>
+          </div>
+          <div class="p-4">
+            <div class="flex items-center gap-3 text-[11.5px] text-dim mb-3">
+              <span class="flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Sleeps 6</span>
+              <span class="flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h4"/></svg>3 br</span>
+              <span class="flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6 6.5 3.5a1.5 1.5 0 0 0-2 0v14A2.5 2.5 0 0 0 7 20h10a2.5 2.5 0 0 0 2.5-2.5V15"/></svg>2 ba</span>
+              <span class="ml-auto flex items-center gap-1 accent-text font-medium"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>4.92 · 87</span>
+            </div>
+            <div class="grid grid-cols-3 gap-3 py-3 border-t border-soft">
+              <div>
+                <div class="text-[10.5px] uppercase tracking-wider text-mute">MTD revenue</div>
+                <div class="text-[15px] font-semibold mt-0.5">€ 8,240</div>
+              </div>
+              <div>
+                <div class="text-[10.5px] uppercase tracking-wider text-mute">Occupancy</div>
+                <div class="text-[15px] font-semibold mt-0.5">92%</div>
+              </div>
+              <div>
+                <div class="text-[10.5px] uppercase tracking-wider text-mute">Upcoming</div>
+                <div class="text-[15px] font-semibold mt-0.5">12</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-soft">
+              <div class="text-[11.5px] text-mute">€ 220 / night · <span class="accent-text">3 channels</span></div>
+              <button class="btn-ghost !py-1.5 !px-3 text-[12px]">Manage</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Property 2 -->
+        <div class="bg-panel border border-soft rounded-xl overflow-hidden">
+          <div class="cover cover-2">
+            <div class="absolute top-3 left-3 flex gap-1.5 z-10">
+              <span class="msg-tag" style="background:rgba(0,0,0,0.45);color:#fff;backdrop-filter:blur(4px)">Urban loft</span>
+              <span class="msg-tag" style="background:rgba(134,167,137,0.85);color:#0f2418">Active</span>
+            </div>
+            <div class="absolute bottom-3 left-3 z-10">
+              <div class="text-[18px] font-semibold text-white leading-tight">Loft del Puerto</div>
+              <div class="text-[11.5px] text-white/80">Barcelona, Barceloneta</div>
+            </div>
+          </div>
+          <div class="p-4">
+            <div class="flex items-center gap-3 text-[11.5px] text-dim mb-3">
+              <span class="flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Sleeps 4</span>
+              <span class="flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h4"/></svg>2 br</span>
+              <span class="flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6 6.5 3.5a1.5 1.5 0 0 0-2 0v14A2.5 2.5 0 0 0 7 20h10a2.5 2.5 0 0 0 2.5-2.5V15"/></svg>1 ba</span>
+              <span class="ml-auto flex items-center gap-1 accent-text font-medium"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>4.81 · 134</span>
+            </div>
+            <div class="grid grid-cols-3 gap-3 py-3 border-t border-soft">
+              <div>
+                <div class="text-[10.5px] uppercase tracking-wider text-mute">MTD revenue</div>
+                <div class="text-[15px] font-semibold mt-0.5">€ 6,910</div>
+              </div>
+              <div>
+                <div class="text-[10.5px] uppercase tracking-wider text-mute">Occupancy</div>
+                <div class="text-[15px] font-semibold mt-0.5">88%</div>
+              </div>
+              <div>
+                <div class="text-[10.5px] uppercase tracking-wider text-mute">Upcoming</div>
+                <div class="text-[15px] font-semibold mt-0.5">9</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-soft">
+              <div class="text-[11.5px] text-mute">€ 165 / night · <span class="accent-text">2 channels</span></div>
+              <button class="btn-ghost !py-1.5 !px-3 text-[12px]">Manage</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Property 3 -->
+        <div class="bg-panel border border-soft rounded-xl overflow-hidden">
+          <div class="cover cover-3">
+            <div class="absolute top-3 left-3 flex gap-1.5 z-10">
+              <span class="msg-tag" style="background:rgba(0,0,0,0.45);color:#fff;backdrop-filter:blur(4px)">Country villa</span>
+              <span class="msg-tag" style="background:rgba(134,167,137,0.85);color:#0f2418">Active</span>
+            </div>
+            <div class="absolute bottom-3 left-3 z-10">
+              <div class="text-[18px] font-semibold text-white leading-tight">Villa Olivo</div>
+              <div class="text-[11.5px] text-white/80">Girona, hinterland</div>
+            </div>
+          </div>
+          <div class="p-4">
+            <div class="flex items-center gap-3 text-[11.5px] text-dim mb-3">
+              <span class="flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Sleeps 8</span>
+              <span class="flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h4"/></svg>4 br</span>
+              <span class="flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6 6.5 3.5a1.5 1.5 0 0 0-2 0v14A2.5 2.5 0 0 0 7 20h10a2.5 2.5 0 0 0 2.5-2.5V15"/></svg>3 ba</span>
+              <span class="ml-auto flex items-center gap-1 accent-text font-medium"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>4.96 · 62</span>
+            </div>
+            <div class="grid grid-cols-3 gap-3 py-3 border-t border-soft">
+              <div>
+                <div class="text-[10.5px] uppercase tracking-wider text-mute">MTD revenue</div>
+                <div class="text-[15px] font-semibold mt-0.5">€ 7,120</div>
+              </div>
+              <div>
+                <div class="text-[10.5px] uppercase tracking-wider text-mute">Occupancy</div>
+                <div class="text-[15px] font-semibold mt-0.5">78%</div>
+              </div>
+              <div>
+                <div class="text-[10.5px] uppercase tracking-wider text-mute">Upcoming</div>
+                <div class="text-[15px] font-semibold mt-0.5">8</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-soft">
+              <div class="text-[11.5px] text-mute">€ 310 / night · <span class="accent-text">3 channels</span></div>
+              <button class="btn-ghost !py-1.5 !px-3 text-[12px]">Manage</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Property 4 -->
+        <div class="bg-panel border border-soft rounded-xl overflow-hidden">
+          <div class="cover cover-4">
+            <div class="absolute top-3 left-3 flex gap-1.5 z-10">
+              <span class="msg-tag" style="background:rgba(0,0,0,0.45);color:#fff;backdrop-filter:blur(4px)">Studio</span>
+              <span class="msg-tag" style="background:rgba(224,169,78,0.85);color:#3a2408">Draft</span>
+            </div>
+            <div class="absolute bottom-3 left-3 z-10">
+              <div class="text-[18px] font-semibold text-white leading-tight">Estudio Rambla</div>
+              <div class="text-[11.5px] text-white/80">Barcelona, Gothic Quarter</div>
+            </div>
+          </div>
+          <div class="p-4">
+            <div class="flex items-center gap-3 text-[11.5px] text-dim mb-3">
+              <span class="flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Sleeps 2</span>
+              <span class="flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h4"/></svg>1 br</span>
+              <span class="flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6 6.5 3.5a1.5 1.5 0 0 0-2 0v14A2.5 2.5 0 0 0 7 20h10a2.5 2.5 0 0 0 2.5-2.5V15"/></svg>1 ba</span>
+              <span class="ml-auto text-mute">Not yet listed</span>
+            </div>
+            <div class="grid grid-cols-3 gap-3 py-3 border-t border-soft">
+              <div>
+                <div class="text-[10.5px] uppercase tracking-wider text-mute">MTD revenue</div>
+                <div class="text-[15px] font-semibold mt-0.5 text-mute">—</div>
+              </div>
+              <div>
+                <div class="text-[10.5px] uppercase tracking-wider text-mute">Occupancy</div>
+                <div class="text-[15px] font-semibold mt-0.5 text-mute">—</div>
+              </div>
+              <div>
+                <div class="text-[10.5px] uppercase tracking-wider text-mute">Upcoming</div>
+                <div class="text-[15px] font-semibold mt-0.5 text-mute">0</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-soft">
+              <div class="text-[11.5px] text-mute">Set nightly rate to publish</div>
+              <button class="btn-primary !py-1.5 !px-3 text-[12px]">Publish</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CALENDAR VIEW ==================== -->
+    <section class="view flex-1 flex-col overflow-y-auto" data-view="calendar">
+      <div class="px-6 py-4 border-b border-soft flex items-center justify-between bg-panel">
+        <div>
+          <div class="text-[18px] font-semibold">Calendar</div>
+          <div class="text-[12px] text-mute mt-0.5">July 2026 · month view · 3 properties</div>
+        </div>
+        <div class="flex gap-2 items-center">
+          <button class="btn-ghost !p-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <span class="text-[13px] font-medium">July 2026</span>
+          <button class="btn-ghost !p-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button>
+          <span class="mx-2 w-px h-6 bg-white/10"></span>
+          <button class="btn-ghost">Month</button>
+          <button class="btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Block dates
+          </button>
+        </div>
+      </div>
+
+      <!-- legend -->
+      <div class="px-6 py-3 border-b border-soft flex items-center gap-4 text-[12px]">
+        <span class="flex items-center gap-2"><span class="w-3 h-3 rounded" style="background:#e89b73"></span>Casa Marina</span>
+        <span class="flex items-center gap-2"><span class="w-3 h-3 rounded" style="background:#6ba3c4"></span>Loft del Puerto</span>
+        <span class="flex items-center gap-2"><span class="w-3 h-3 rounded" style="background:#86a789"></span>Villa Olivo</span>
+        <span class="ml-auto text-mute">Click a day to see details</span>
+      </div>
+
+      <!-- month grid -->
+      <div class="p-6 flex-1">
+        <div class="grid grid-cols-7 gap-1 mb-1 text-[10.5px] uppercase tracking-wider text-mute">
+          <div class="px-2">Mon</div><div class="px-2">Tue</div><div class="px-2">Wed</div><div class="px-2">Thu</div><div class="px-2">Fri</div><div class="px-2">Sat</div><div class="px-2">Sun</div>
+        </div>
+        <div class="grid grid-cols-7 gap-1" id="calGrid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== GUESTS VIEW ==================== -->
+    <section class="view flex-1 flex-col overflow-hidden" data-view="guests">
+      <div class="px-6 py-4 border-b border-soft flex items-center justify-between bg-panel">
+        <div>
+          <div class="text-[18px] font-semibold">Guests</div>
+          <div class="text-[12px] text-mute mt-0.5">324 total · 42 repeat · 8 marked VIP</div>
+        </div>
+        <div class="flex gap-2">
+          <button class="btn-ghost">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Import CSV
+          </button>
+          <button class="btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add guest
+          </button>
+        </div>
+      </div>
+
+      <!-- filters -->
+      <div class="px-6 py-3 flex items-center gap-2 border-b border-soft">
+        <div class="relative flex-1 max-w-md">
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-mute" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input class="w-full !pl-9" placeholder="Search name, email, phone, tag…" />
+        </div>
+        <button class="btn-ghost">Any country</button>
+        <button class="btn-ghost">Any tag</button>
+        <button class="btn-ghost">All time</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto">
+        <table>
+          <thead>
+            <tr>
+              <th class="w-8"><input type="checkbox" /></th>
+              <th>Guest</th>
+              <th>Country</th>
+              <th>Tags</th>
+              <th>Nights stayed</th>
+              <th>Last stay</th>
+              <th>LTV</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="guestsBody"></tbody>
+        </table>
+      </div>
+
+      <div class="px-6 py-3 border-t border-soft flex items-center justify-between text-[12px] text-dim">
+        <div>Showing 1–14 of 324</div>
+        <div class="flex gap-2">
+          <button class="btn-ghost !py-1.5">Prev</button>
+          <button class="btn-ghost !py-1.5">Next</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== REVIEWS VIEW ==================== -->
+    <section class="view flex-1 flex-col overflow-y-auto" data-view="reviews">
+      <div class="px-6 py-4 border-b border-soft flex items-center justify-between bg-panel">
+        <div>
+          <div class="text-[18px] font-semibold">Reviews</div>
+          <div class="text-[12px] text-mute mt-0.5">Overall rating <span class="text-white font-semibold">4.89 ★</span> · 283 total · 6 need response</div>
+        </div>
+        <div class="flex gap-2">
+          <button class="btn-ghost">All properties</button>
+          <button class="btn-ghost">All channels</button>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <!-- Summary -->
+        <div class="grid grid-cols-5 gap-4">
+          <div class="kpi text-center">
+            <div class="text-[10.5px] uppercase tracking-wider text-mute">Cleanliness</div>
+            <div class="text-[22px] font-semibold mt-1">4.94</div>
+            <div class="flex justify-center gap-0.5 mt-1 stars accent-text">
+              <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+          </div>
+          <div class="kpi text-center">
+            <div class="text-[10.5px] uppercase tracking-wider text-mute">Communication</div>
+            <div class="text-[22px] font-semibold mt-1">4.96</div>
+            <div class="text-[11px] text-mute mt-1">96% respond within 1h</div>
+          </div>
+          <div class="kpi text-center">
+            <div class="text-[10.5px] uppercase tracking-wider text-mute">Accuracy</div>
+            <div class="text-[22px] font-semibold mt-1">4.88</div>
+            <div class="text-[11px] text-mute mt-1">Listing vs reality</div>
+          </div>
+          <div class="kpi text-center">
+            <div class="text-[10.5px] uppercase tracking-wider text-mute">Location</div>
+            <div class="text-[22px] font-semibold mt-1">4.91</div>
+            <div class="text-[11px] text-mute mt-1">Neighborhood ratings</div>
+          </div>
+          <div class="kpi text-center">
+            <div class="text-[10.5px] uppercase tracking-wider text-mute">Value</div>
+            <div class="text-[22px] font-semibold mt-1">4.72</div>
+            <div class="text-[11px] text-mute mt-1">Room to raise rates</div>
+          </div>
+        </div>
+
+        <!-- Review cards -->
+        <div class="grid grid-cols-2 gap-4">
+          <!-- review 1 (needs response) -->
+          <div class="bg-panel border border-soft rounded-xl p-5">
+            <div class="flex items-start gap-3 mb-3">
+              <div class="w-10 h-10 rounded-full flex items-center justify-center text-[12px] font-semibold text-white flex-shrink-0" style="background:linear-gradient(135deg,#e89b73,#c56a4d)">MR</div>
+              <div class="flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-[14px]">Maria Rodrigues</span>
+                  <span class="text-[11px] text-mute">· 2 days ago</span>
+                </div>
+                <div class="text-[11.5px] text-mute mt-0.5">Casa Marina · 3 nights · <span class="text-[#ff5a5f]">Airbnb</span></div>
+              </div>
+              <div class="flex gap-0.5 stars accent-text">
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </div>
+            </div>
+            <p class="text-[13px] text-dim leading-relaxed mb-3">Absolutely magical stay. The house is even more beautiful than the photos — waking up to that sea view every morning was unreal. Petar was in touch before we arrived and the check-in was seamless. Kids loved the pool. We'll be back next summer.</p>
+            <div class="flex items-center justify-between pt-3 border-t border-soft">
+              <span class="msg-tag" style="background:rgba(224,169,78,0.15);color:#eec471">Response pending</span>
+              <button class="btn-primary !py-1.5 !px-3 text-[12px]">Reply</button>
+            </div>
+          </div>
+
+          <!-- review 2 -->
+          <div class="bg-panel border border-soft rounded-xl p-5">
+            <div class="flex items-start gap-3 mb-3">
+              <div class="w-10 h-10 rounded-full flex items-center justify-center text-[12px] font-semibold text-white flex-shrink-0" style="background:linear-gradient(135deg,#6ba3c4,#3a5a6b)">JT</div>
+              <div class="flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-[14px]">Jonas Thorsen</span>
+                  <span class="text-[11px] text-mute">· 5 days ago</span>
+                </div>
+                <div class="text-[11.5px] text-mute mt-0.5">Loft del Puerto · 5 nights · <span class="text-[#003580]">Booking.com</span></div>
+              </div>
+              <div class="flex gap-0.5 stars accent-text">
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </div>
+            </div>
+            <p class="text-[13px] text-dim leading-relaxed mb-3">Great central location, walk to everything. Loft was clean and stylish. Only wish is that the AC was a bit stronger — Barcelona heatwave hit hard. Otherwise, would recommend.</p>
+            <div class="flex items-center justify-between pt-3 border-t border-soft">
+              <span class="msg-tag" style="background:rgba(134,167,137,0.15);color:#a8c9ab">Replied</span>
+              <button class="btn-ghost !py-1.5 !px-3 text-[12px]">View reply</button>
+            </div>
+          </div>
+
+          <!-- review 3 (needs response) -->
+          <div class="bg-panel border border-soft rounded-xl p-5">
+            <div class="flex items-start gap-3 mb-3">
+              <div class="w-10 h-10 rounded-full flex items-center justify-center text-[12px] font-semibold text-white flex-shrink-0" style="background:linear-gradient(135deg,#86a789,#5a6b46)">EN</div>
+              <div class="flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-[14px]">Elena Novak</span>
+                  <span class="text-[11px] text-mute">· 1 week ago</span>
+                </div>
+                <div class="text-[11.5px] text-mute mt-0.5">Villa Olivo · 7 nights · <span class="text-[#ff5a5f]">Airbnb</span></div>
+              </div>
+              <div class="flex gap-0.5 stars accent-text">
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </div>
+            </div>
+            <p class="text-[13px] text-dim leading-relaxed mb-3">Perfect villa for a big family. The olive grove, the pool, the outdoor kitchen — every evening felt like a small celebration. Petar's welcome basket with local wine and jamón was such a nice touch. Highly recommended.</p>
+            <div class="flex items-center justify-between pt-3 border-t border-soft">
+              <span class="msg-tag" style="background:rgba(224,169,78,0.15);color:#eec471">Response pending</span>
+              <button class="btn-primary !py-1.5 !px-3 text-[12px]">Reply</button>
+            </div>
+          </div>
+
+          <!-- review 4 -->
+          <div class="bg-panel border border-soft rounded-xl p-5">
+            <div class="flex items-start gap-3 mb-3">
+              <div class="w-10 h-10 rounded-full flex items-center justify-center text-[12px] font-semibold text-white flex-shrink-0" style="background:linear-gradient(135deg,#a17ba0,#7a5a8a)">DK</div>
+              <div class="flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-[14px]">Daniel Kwon</span>
+                  <span class="text-[11px] text-mute">· 2 weeks ago</span>
+                </div>
+                <div class="text-[11.5px] text-mute mt-0.5">Casa Marina · 4 nights · <span class="text-[#ff5a5f]">Airbnb</span></div>
+              </div>
+              <div class="flex gap-0.5 stars accent-text">
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </div>
+            </div>
+            <p class="text-[13px] text-dim leading-relaxed mb-3">Second time staying here — still love it. Feels like a home, not a rental. Kitchen is fully equipped, quiet neighborhood, great pool for the kids. See you next year.</p>
+            <div class="flex items-center justify-between pt-3 border-t border-soft">
+              <span class="msg-tag" style="background:rgba(134,167,137,0.15);color:#a8c9ab">Replied</span>
+              <button class="btn-ghost !py-1.5 !px-3 text-[12px]">View reply</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SETTINGS VIEW ==================== -->
+    <section class="view flex-1 flex-col overflow-y-auto" data-view="settings">
+      <div class="px-6 py-4 border-b border-soft bg-panel">
+        <div class="text-[18px] font-semibold">Settings</div>
+        <div class="text-[12px] text-mute mt-0.5">Channels, taxes, notifications, workspace</div>
+      </div>
+      <div class="p-6 grid grid-cols-3 gap-4">
+        <div class="kpi">
+          <div class="text-[10.5px] uppercase tracking-wider text-mute mb-2">Channels</div>
+          <div class="font-semibold text-[15px] mb-3">3 connected</div>
+          <div class="text-[12.5px] text-dim space-y-2">
+            <div class="flex justify-between items-center"><span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full" style="background:#ff5a5f"></span>Airbnb</span><span class="text-[#a8c9ab]">● Synced</span></div>
+            <div class="flex justify-between items-center"><span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full" style="background:#003580"></span>Booking.com</span><span class="text-[#a8c9ab]">● Synced</span></div>
+            <div class="flex justify-between items-center"><span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full" style="background:#3b5998"></span>Vrbo</span><span class="text-[#a8c9ab]">● Synced</span></div>
+            <div class="flex justify-between items-center opacity-60"><span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full" style="background:#5b616e"></span>Expedia</span><span class="text-mute">Not connected</span></div>
+          </div>
+        </div>
+
+        <div class="kpi">
+          <div class="text-[10.5px] uppercase tracking-wider text-mute mb-2">Taxes & fees</div>
+          <div class="font-semibold text-[15px] mb-3">EU · Spain</div>
+          <div class="text-[12.5px] text-dim space-y-1.5">
+            <div class="flex justify-between"><span class="text-mute">Tourist tax</span><span>€ 1.10 / night</span></div>
+            <div class="flex justify-between"><span class="text-mute">Cleaning fee</span><span>€ 60 flat</span></div>
+            <div class="flex justify-between"><span class="text-mute">VAT (services)</span><span>10%</span></div>
+            <div class="flex justify-between"><span class="text-mute">Deposit</span><span>€ 300 hold</span></div>
+          </div>
+        </div>
+
+        <div class="kpi">
+          <div class="text-[10.5px] uppercase tracking-wider text-mute mb-2">Payouts</div>
+          <div class="font-semibold text-[15px] mb-3">Stripe · Connected</div>
+          <div class="text-[12.5px] text-dim space-y-1.5">
+            <div class="flex justify-between"><span class="text-mute">Payout schedule</span><span>Weekly · Mon</span></div>
+            <div class="flex justify-between"><span class="text-mute">Bank</span><span>ES •• 4421</span></div>
+            <div class="flex justify-between"><span class="text-mute">Next payout</span><span>Jul 7 · € 4,120</span></div>
+          </div>
+        </div>
+
+        <div class="kpi col-span-2">
+          <div class="text-[15px] font-semibold mb-4">Automated messages</div>
+          <div class="space-y-2 text-[12.5px]">
+            <div class="flex items-center justify-between p-3 bg-elev rounded-lg border border-soft">
+              <div>
+                <div class="font-medium text-white">Booking confirmation</div>
+                <div class="text-mute text-[11.5px]">Sent immediately after booking · English, Spanish</div>
+              </div>
+              <span class="msg-tag" style="background:rgba(134,167,137,0.15);color:#a8c9ab">Active</span>
+            </div>
+            <div class="flex items-center justify-between p-3 bg-elev rounded-lg border border-soft">
+              <div>
+                <div class="font-medium text-white">Check-in instructions</div>
+                <div class="text-mute text-[11.5px]">Sent 2 days before arrival · with door code + WiFi</div>
+              </div>
+              <span class="msg-tag" style="background:rgba(134,167,137,0.15);color:#a8c9ab">Active</span>
+            </div>
+            <div class="flex items-center justify-between p-3 bg-elev rounded-lg border border-soft">
+              <div>
+                <div class="font-medium text-white">Review request</div>
+                <div class="text-mute text-[11.5px]">Sent 1 day after check-out</div>
+              </div>
+              <span class="msg-tag" style="background:rgba(134,167,137,0.15);color:#a8c9ab">Active</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi">
+          <div class="text-[15px] font-semibold mb-4">Notifications</div>
+          <div class="space-y-3 text-[12.5px]">
+            <div class="flex items-center justify-between"><span>New booking</span><span class="text-[#a8c9ab]">● Email + SMS</span></div>
+            <div class="flex items-center justify-between"><span>Guest message</span><span class="text-[#a8c9ab]">● Push</span></div>
+            <div class="flex items-center justify-between"><span>Payout received</span><span class="text-[#a8c9ab]">● Email</span></div>
+            <div class="flex items-center justify-between"><span>Review posted</span><span class="text-mute">Off</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  // Sidebar navigation
+  const btns = document.querySelectorAll('.side-btn');
+  const views = document.querySelectorAll('main .view');
+  btns.forEach(b => {
+    b.addEventListener('click', () => {
+      const target = b.dataset.view;
+      btns.forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      views.forEach(v => v.classList.remove('active'));
+      const view = document.querySelector(`main .view[data-view="${target}"]`);
+      if (view) {
+        view.classList.add('active');
+        if (view.classList.contains('view')) view.style.display = 'flex';
+      }
+    });
+  });
+
+  // ===================== BOOKINGS =====================
+  // [guest, initials, gradient, property, in, out, source, sourceCol, amount, status, statusCol]
+  const bookings = [
+    ['Maria Rodrigues','MR','#e89b73,#c56a4d','Casa Marina','Jul 2','Jul 5','Airbnb','#ff5a5f','€ 660','Checked-in','ok'],
+    ['Jonas Thorsen','JT','#6ba3c4,#3a5a6b','Loft del Puerto','Jul 2','Jul 7','Booking.com','#003580','€ 825','Checked-in','ok'],
+    ['Elena Novak','EN','#a17ba0,#7a5a8a','Villa Olivo','Jul 2','Jul 9','Airbnb','#ff5a5f','€ 2,170','Confirmed','ok'],
+    ['Ahmed Khalil','AK','#d9b382,#c56a4d','Casa Marina','Jul 6','Jul 10','Direct','#86a789','€ 880','Confirmed','ok'],
+    ['Luca Bianchi','LB','#c56a4d,#e89b73','Villa Olivo','Jul 10','Jul 14','Booking.com','#003580','€ 1,240','Confirmed','ok'],
+    ['Sofía López','SL','#86a789,#5a6b46','Loft del Puerto','Jul 11','Jul 15','Airbnb','#ff5a5f','€ 660','Pending','warn'],
+    ['Daniel Kwon','DK','#6ba3c4,#a17ba0','Casa Marina','Jul 15','Jul 19','Direct','#86a789','€ 880','Confirmed','ok'],
+    ['Aisha Bello','AB','#e0a94e,#c56a4d','Villa Olivo','Jul 15','Jul 22','Vrbo','#a17ba0','€ 2,170','Confirmed','ok'],
+    ['Nora Vestergaard','NV','#6ba3c4,#86a789','Loft del Puerto','Jul 18','Jul 21','Airbnb','#ff5a5f','€ 495','Pending','warn'],
+    ['Diego Fernández','DF','#c56a4d,#e0a94e','Casa Marina','Jul 20','Jul 24','Airbnb','#ff5a5f','€ 880','Confirmed','ok'],
+    ['Yuki Tanaka','YT','#a17ba0,#e89b73','Villa Olivo','Jul 22','Jul 28','Booking.com','#003580','€ 1,860','Confirmed','ok'],
+    ['Karim Ould','KO','#e89b73,#6ba3c4','Loft del Puerto','Jul 23','Jul 26','Airbnb','#ff5a5f','€ 495','Confirmed','ok'],
+    ['Ingrid Larsson','IL','#a17ba0,#6ba3c4','Casa Marina','Jul 25','Jul 30','Direct','#86a789','€ 1,100','Confirmed','ok'],
+    ['Tomás Silva','TS','#e0a94e,#a17ba0','Villa Olivo','Jul 28','Aug 2','Airbnb','#ff5a5f','€ 1,550','Pending','warn'],
+    ['Helena Fischer','HF','#c56a4d,#a17ba0','Loft del Puerto','Jul 29','Aug 3','Booking.com','#003580','€ 825','Confirmed','ok']
+  ];
+  const statusColors = {
+    ok: 'background:rgba(134,167,137,0.15);color:#a8c9ab',
+    warn: 'background:rgba(224,169,78,0.15);color:#eec471',
+    done: 'background:rgba(107,163,196,0.15);color:#9dc3d9'
+  };
+  const propTint = {
+    'Casa Marina': '#e89b73',
+    'Loft del Puerto': '#6ba3c4',
+    'Villa Olivo': '#86a789',
+    'Estudio Rambla': '#a17ba0'
+  };
+  const bbody = document.getElementById('bookingsBody');
+  bookings.forEach(b => {
+    const [name, ini, grad, prop, ci, co, src, srcCol, amt, status, statusKey] = b;
+    bbody.insertAdjacentHTML('beforeend', `
+      <tr>
+        <td><input type="checkbox" /></td>
+        <td class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-semibold text-white flex-shrink-0" style="background:linear-gradient(135deg,${grad})">${ini}</div>
+          <span class="font-medium">${name}</span>
+        </td>
+        <td><span class="stat-dot" style="background:${propTint[prop]}"></span><span class="text-dim">${prop}</span></td>
+        <td>${ci}</td>
+        <td>${co}</td>
+        <td><span class="stat-dot" style="background:${srcCol}"></span><span class="text-dim">${src}</span></td>
+        <td class="font-medium">${amt}</td>
+        <td><span class="msg-tag" style="${statusColors[statusKey]}">${status}</span></td>
+        <td class="text-mute">···</td>
+      </tr>
+    `);
+  });
+
+  // ===================== GUESTS =====================
+  const guests = [
+    ['Maria Rodrigues','MR','#e89b73,#c56a4d','🇪🇸 Spain',['vip','repeat'],14,'Jul 2, 2026','€ 3,120'],
+    ['Jonas Thorsen','JT','#6ba3c4,#3a5a6b','🇩🇰 Denmark',['repeat'],8,'Jul 2, 2026','€ 1,650'],
+    ['Elena Novak','EN','#a17ba0,#7a5a8a','🇸🇮 Slovenia',['vip'],7,'Jul 2, 2026','€ 2,170'],
+    ['Ahmed Khalil','AK','#d9b382,#c56a4d','🇦🇪 UAE',['high-value'],4,'Upcoming','€ 880'],
+    ['Luca Bianchi','LB','#c56a4d,#e89b73','🇮🇹 Italy',['repeat'],11,'May 18, 2026','€ 2,480'],
+    ['Sofía López','SL','#86a789,#5a6b46','🇲🇽 Mexico',['new'],4,'Upcoming','€ 660'],
+    ['Daniel Kwon','DK','#6ba3c4,#a17ba0','🇰🇷 Korea',['repeat','vip'],12,'Jun 14, 2026','€ 2,890'],
+    ['Aisha Bello','AB','#e0a94e,#c56a4d','🇳🇬 Nigeria',['new','family'],7,'Upcoming','€ 2,170'],
+    ['Nora Vestergaard','NV','#6ba3c4,#86a789','🇳🇴 Norway',['repeat','vip'],18,'Apr 3, 2026','€ 4,080'],
+    ['Diego Fernández','DF','#c56a4d,#e0a94e','🇦🇷 Argentina',['new'],4,'Upcoming','€ 880'],
+    ['Yuki Tanaka','YT','#a17ba0,#e89b73','🇯🇵 Japan',['vip'],6,'Upcoming','€ 1,860'],
+    ['Karim Ould','KO','#e89b73,#6ba3c4','🇲🇦 Morocco',['new'],3,'Upcoming','€ 495'],
+    ['Ingrid Larsson','IL','#a17ba0,#6ba3c4','🇸🇪 Sweden',['repeat'],9,'Feb 22, 2026','€ 1,780'],
+    ['Helena Fischer','HF','#c56a4d,#a17ba0','🇩🇪 Germany',['repeat','high-value'],13,'Upcoming','€ 2,940']
+  ];
+  const guestTagColors = {
+    vip: 'background:rgba(232,155,115,0.18);color:#f3b491',
+    repeat: 'background:rgba(134,167,137,0.15);color:#a8c9ab',
+    new: 'background:rgba(107,163,196,0.15);color:#9dc3d9',
+    family: 'background:rgba(161,123,160,0.15);color:#c9a4c8',
+    'high-value': 'background:rgba(224,169,78,0.15);color:#eec471'
+  };
+  const gbody = document.getElementById('guestsBody');
+  guests.forEach(g => {
+    const [name, ini, grad, country, tags, nights, last, ltv] = g;
+    const tagsHtml = tags.map(t => `<span class="msg-tag" style="${guestTagColors[t] || 'background:rgba(255,255,255,0.06);color:#a39889'}">${t}</span>`).join(' ');
+    gbody.insertAdjacentHTML('beforeend', `
+      <tr>
+        <td><input type="checkbox" /></td>
+        <td class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-semibold text-white flex-shrink-0" style="background:linear-gradient(135deg,${grad})">${ini}</div>
+          <span class="font-medium">${name}</span>
+        </td>
+        <td>${country}</td>
+        <td>${tagsHtml}</td>
+        <td class="text-dim">${nights}</td>
+        <td class="text-dim">${last}</td>
+        <td class="font-medium">${ltv}</td>
+        <td class="text-mute">···</td>
+      </tr>
+    `);
+  });
+
+  // ===================== REVENUE CHART =====================
+  const days = 30;
+  const chart = document.getElementById('chart');
+  const chartLabels = document.getElementById('chartLabels');
+  // seeded pattern for a consistent, credible-looking revenue trend (in €)
+  const pattern = [520,610,780,860,720,690,830,940,880,760,690,820,910,1020,940,880,770,690,820,950,1080,1140,970,880,910,980,1060,1120,1240,1180];
+  for (let i = 0; i < days; i++) {
+    const nightly = pattern[i];
+    const fees = Math.floor(nightly * 0.22);
+    const wrap = document.createElement('div');
+    wrap.className = 'flex-1 flex items-end gap-0.5 h-full';
+    wrap.innerHTML = `
+      <div class="bar flex-1" style="height:${Math.max(nightly/14, 8)}%;background:linear-gradient(to top,#e89b73,rgba(232,155,115,0.35))"></div>
+      <div class="bar flex-1" style="height:${Math.max(fees/14, 5)}%;background:linear-gradient(to top,#86a789,rgba(134,167,137,0.35))"></div>`;
+    chart.appendChild(wrap);
+    const label = document.createElement('span');
+    label.className = 'flex-1 text-center';
+    label.textContent = (i % 5 === 0 || i === days - 1) ? `Jun ${i+1}` : '';
+    chartLabels.appendChild(label);
+  }
+
+  // ===================== OCCUPANCY HEATMAP =====================
+  const props = [
+    { name: 'Casa Marina', color: '#e89b73' },
+    { name: 'Loft del Puerto', color: '#6ba3c4' },
+    { name: 'Villa Olivo', color: '#86a789' }
+  ];
+  // 14-day booked pattern per property (1 = booked, 0 = open)
+  const bookedGrid = [
+    [1,1,1,1,0,1,1,1,1,1,1,1,1,1], // Casa Marina
+    [1,1,1,1,1,1,0,0,1,1,1,1,1,1], // Loft
+    [1,1,1,1,1,1,1,1,0,1,1,1,1,1]  // Villa
+  ];
+  const heatmapRows = document.getElementById('heatmapRows');
+  props.forEach((p, idx) => {
+    const cellsHtml = bookedGrid[idx].map(b => `
+      <div class="flex-1 h-8 rounded" style="background:${b ? p.color : 'rgba(255,255,255,0.04)'};opacity:${b ? 0.9 : 1};border:1px solid ${b ? 'transparent' : 'rgba(255,255,255,0.05)'}"></div>
+    `).join('');
+    heatmapRows.insertAdjacentHTML('beforeend', `
+      <div class="flex items-center gap-3">
+        <div class="w-32 text-[12.5px] flex items-center gap-2 flex-shrink-0">
+          <span class="w-2 h-2 rounded-full" style="background:${p.color}"></span>
+          <span class="text-dim truncate">${p.name}</span>
+        </div>
+        <div class="flex-1 flex gap-1">${cellsHtml}</div>
+      </div>
+    `);
+  });
+  // day labels row
+  const dayLabels = ['2','3','4','5','6','7','8','9','10','11','12','13','14','15'];
+  heatmapRows.insertAdjacentHTML('beforeend', `
+    <div class="flex items-center gap-3 pt-1">
+      <div class="w-32 flex-shrink-0"></div>
+      <div class="flex-1 flex gap-1 text-[10.5px] text-mute">
+        ${dayLabels.map(d => `<div class="flex-1 text-center">${d}</div>`).join('')}
+      </div>
+    </div>
+  `);
+
+  // ===================== CALENDAR (July 2026) =====================
+  // July 2026: 1st = Wednesday. We build a Mon-Sun grid starting Jun 29 (Mon).
+  // Layout: 6 rows × 7 cols = 42 cells
+  const calGrid = document.getElementById('calGrid');
+  const startOffset = -2; // Jun 29 (Mon) as day -2 from Jul 1
+  const daysInJuly = 31;
+  const todayNum = 2;
+
+  // Booking spans per property (start day, end day, label, color)
+  const spans = [
+    // Casa Marina (terracotta)
+    { start: 2, end: 5,  label: 'Maria R.',   color: '#e89b73' },
+    { start: 6, end: 10, label: 'Ahmed K.',   color: '#e89b73' },
+    { start: 15, end: 19, label: 'Daniel K.', color: '#e89b73' },
+    { start: 20, end: 24, label: 'Diego F.',  color: '#e89b73' },
+    { start: 25, end: 30, label: 'Ingrid L.', color: '#e89b73' },
+    // Loft del Puerto (sky)
+    { start: 2, end: 7,  label: 'Jonas T.',   color: '#6ba3c4' },
+    { start: 11, end: 15, label: 'Sofía L.',  color: '#6ba3c4' },
+    { start: 18, end: 21, label: 'Nora V.',   color: '#6ba3c4' },
+    { start: 23, end: 26, label: 'Karim O.',  color: '#6ba3c4' },
+    { start: 29, end: 31, label: 'Helena F.', color: '#6ba3c4' },
+    // Villa Olivo (sage)
+    { start: 2, end: 9,  label: 'Elena N.',   color: '#86a789' },
+    { start: 10, end: 14, label: 'Luca B.',   color: '#86a789' },
+    { start: 15, end: 22, label: 'Aisha B.',  color: '#86a789' },
+    { start: 22, end: 28, label: 'Yuki T.',   color: '#86a789' },
+    { start: 28, end: 31, label: 'Tomás S.',  color: '#86a789' }
+  ];
+  const chipsPerDay = {};
+  for (let d = 1; d <= daysInJuly; d++) chipsPerDay[d] = [];
+  spans.forEach(s => {
+    for (let d = s.start; d <= s.end; d++) {
+      chipsPerDay[d].push(s);
+    }
+  });
+
+  for (let i = 0; i < 42; i++) {
+    const dayNum = i + 1 + startOffset; // where startOffset=-2 -> cell 0 = Jun 29
+    let cell;
+    if (dayNum < 1) {
+      cell = `<div class="cal-cell other"><div class="daynum">${30 + dayNum}</div></div>`;
+    } else if (dayNum > daysInJuly) {
+      cell = `<div class="cal-cell other"><div class="daynum">${dayNum - daysInJuly}</div></div>`;
+    } else {
+      const isToday = dayNum === todayNum;
+      const chips = chipsPerDay[dayNum] || [];
+      // Show at most 3 chips, then "+N more"
+      const visible = chips.slice(0, 3).map(c => {
+        // shorten label when a booking runs multi-day; show only on start
+        const isStart = c.start === dayNum;
+        return `<span class="booking-chip" style="background:${c.color};${isStart ? '' : 'opacity:0.55'}">${isStart ? c.label : '·'}</span>`;
+      }).join('');
+      const more = chips.length > 3 ? `<span class="text-[10px] text-mute mt-1 block">+${chips.length - 3} more</span>` : '';
+      cell = `<div class="cal-cell ${isToday ? 'today' : ''}"><div class="daynum">${dayNum}${isToday ? ' · today' : ''}</div>${visible}${more}</div>`;
+    }
+    calGrid.insertAdjacentHTML('beforeend', cell);
+  }
+</script>
+
+</body>
+</html>
